@@ -222,3 +222,7 @@ func firstHeading(md string) string {
 	}
 	return ""
 }
+
+func (b *Book) Key() string { return b.Path }
+
+func (b *Book) Len() int { return len(b.Chapters) }

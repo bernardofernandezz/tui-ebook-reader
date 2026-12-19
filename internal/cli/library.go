@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/bernardofernandezz/tui-ebook-reader/internal/comic"
 	"github.com/bernardofernandezz/tui-ebook-reader/internal/epub"
 	"github.com/bernardofernandezz/tui-ebook-reader/internal/store"
 )
@@ -15,6 +16,9 @@ func openBook(name string) (*epub.Book, error) {
 	path, err := resolveBook(name, store.LoadConfig().LibraryDir)
 	if err != nil {
 		return nil, err
+	}
+	if comic.IsComic(path) {
+		return nil, fmt.Errorf("%s é uma HQ; abra com: tbook read", filepath.Base(path))
 	}
 	return epub.Open(path)
 }
@@ -54,7 +58,7 @@ func resolveBook(name, libraryDir string) (string, error) {
 	}
 }
 
-// listBooks devolve os arquivos .epub do diretório em ordem alfabética.
+// listBooks devolve os EPUBs e HQs do diretório em ordem alfabética.
 func listBooks(dir string) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -63,10 +67,11 @@ func listBooks(dir string) ([]string, error) {
 
 	var books []string
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".epub") {
+		name := entry.Name()
+		if entry.IsDir() || !(strings.EqualFold(filepath.Ext(name), ".epub") || comic.IsComic(name)) {
 			continue
 		}
-		books = append(books, filepath.Join(dir, entry.Name()))
+		books = append(books, filepath.Join(dir, name))
 	}
 	return books, nil
 }

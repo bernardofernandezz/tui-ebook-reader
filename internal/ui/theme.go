@@ -4,6 +4,9 @@ import (
 	"embed"
 	"io/fs"
 	"strings"
+
+	"github.com/bernardofernandezz/tui-ebook-reader/internal/store"
+	"github.com/charmbracelet/lipgloss"
 )
 
 //go:embed themes/*.json
@@ -49,4 +52,25 @@ func themeIndex(name string) int {
 		}
 	}
 	return 0
+}
+
+// palette são as cores da estante e da busca de HQs, combinando com o tema
+// de leitura.
+type palette struct {
+	accent   lipgloss.Color // seleção, aba ativa, progresso
+	onAccent lipgloss.Color // texto sobre o accent
+	muted    lipgloss.Color // trilho das barras, separadores
+}
+
+var palettes = map[string]palette{
+	"dark":  {accent: "#7AA2F7", onAccent: "#1A1B26", muted: "#3B4261"},
+	"light": {accent: "#2E59D9", onAccent: "#FFFFFF", muted: "#C8CCDA"},
+	"sepia": {accent: "#A0522D", onAccent: "#FBF0D9", muted: "#D8C8A8"},
+}
+
+func paletteFor(theme string) palette {
+	if p, ok := palettes[theme]; ok {
+		return p
+	}
+	return palettes[store.DefaultTheme]
 }

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/muesli/termenv"
-	"golang.org/x/image/draw"
 )
 
 const (
@@ -14,8 +13,8 @@ const (
 	maxImageHeight = 24 // linhas de caractere (2 pixels cada)
 )
 
-// renderImage converte a imagem em blocos ANSI: cada caractere "▀" mostra
-// dois pixels, o de cima na cor do texto e o de baixo na cor de fundo.
+// renderImage desenha uma ilustração do livro em blocos ANSI, limitada a
+// maxImageWidth×maxImageHeight.
 func renderImage(img image.Image, profile termenv.Profile, maxWidth int) string {
 	bounds := img.Bounds()
 	srcW, srcH := bounds.Dx(), bounds.Dy()
@@ -32,23 +31,57 @@ func renderImage(img image.Image, profile termenv.Profile, maxWidth int) string 
 		h++
 	}
 
-	dst := image.NewRGBA(image.Rect(0, 0, w, h))
-	draw.CatmullRom.Scale(dst, dst.Bounds(), img, bounds, draw.Over, nil)
-
 	var sb strings.Builder
-	for y := 0; y < h; y += 2 {
+	for _, line := range blockLines(scaleImage(img, w, h), profile) {
 		sb.WriteString("  ") // mesma margem que o glamour usa no texto
-		for x := 0; x < w; x++ {
-			r1, g1, b1, _ := dst.At(x, y).RGBA()
-			r2, g2, b2, _ := dst.At(x, y+1).RGBA()
-			sb.WriteString(colorCode(uint8(r1>>8), uint8(g1>>8), uint8(b1>>8), false, profile))
-			sb.WriteString(colorCode(uint8(r2>>8), uint8(g2>>8), uint8(b2>>8), true, profile))
-			sb.WriteString("▀")
-		}
-		sb.WriteString("\x1b[0m\n")
+		sb.WriteString(line)
+		sb.WriteString("\n")
 	}
 	return sb.String()
 }
+
+// blockLines desenha a imagem com "▀": cada caractere mostra dois pixels, o
+// de cima na cor do texto e o de baixo na cor de fundo.
+func blockLines(img *image.RGBA, profile termenv.Profile) []string {
+	b := img.Bounds()
+	lines := make([]string, 0, (b.Dy()+1)/2)
+	var sb strings.Builder
+	for y := b.Min.Y; y < b.Max.Y; y += 2 {
+		sb.Reset()
+		for x := b.Min.X; x < b.Max.X; x++ {
+			top := img.RGBAAt(x, y)
+			bottom := img.RGBAAt(x, min(y+1, b.Max.Y-1))
+			sb.WriteString(colorCode(top.R, top.G, top.B, false, profile))
+			sb.WriteString(colorCode(bottom.R, bottom.G, bottom.B, true, profile))
+			sb.WriteString("▀")
+		}
+		sb.WriteString("\x1b[0m")
+		lines = append(lines, sb.String())
+	}
+	return lines
+}
+
+// blockPicture é a página desenhada em meio-blocos, para terminais sem
+// protocolo gráfico.
+type blockPicture struct {
+	cols     int
+	rowLines []string
+}
+
+func newBlockPicture(img *image.RGBA, profile termenv.Profile) *blockPicture {
+	return &blockPicture{cols: img.Bounds().Dx(), rowLines: blockLines(img, profile)}
+}
+
+func (p *blockPicture) size() (int, int) { return p.cols, len(p.rowLines) }
+
+func (p *blockPicture) lines(top, height int) []string {
+	from, to := visibleRows(top, height, len(p.rowLines))
+	return p.rowLines[from:to]
+}
+
+func (p *blockPicture) pixels(int, int) string { return "" }
+
+func (p *blockPicture) release() {}
 
 // colorCode devolve a sequência ANSI da cor no perfil do terminal.
 func colorCode(r, g, b uint8, background bool, profile termenv.Profile) string {

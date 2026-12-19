@@ -9,8 +9,10 @@ import (
 )
 
 const (
-	DefaultTheme = "dark"
-	DefaultWidth = 76
+	DefaultTheme    = "dark"
+	DefaultWidth    = 76
+	DefaultGraphics = "auto"
+	DefaultComicFit = "page"
 
 	configFile = "config.json"
 	stateFile  = "state.json"
@@ -21,6 +23,10 @@ type Config struct {
 	Theme      string `json:"theme"`
 	Width      int    `json:"width"`
 	LibraryDir string `json:"library_dir"`
+	Graphics   string `json:"graphics"`  // auto, kitty, sixel ou blocks
+	ComicFit   string `json:"comic_fit"` // page ou width
+	// LibrarySort é a ordem da estante: recentes, título ou progresso
+	LibrarySort string `json:"library_sort,omitempty"`
 }
 
 // LoadConfig lê as preferências e completa o que estiver faltando com os padrões.
@@ -36,6 +42,12 @@ func LoadConfig() *Config {
 	}
 	if c.LibraryDir == "" {
 		c.LibraryDir = defaultLibraryDir()
+	}
+	if c.Graphics == "" {
+		c.Graphics = DefaultGraphics
+	}
+	if c.ComicFit == "" {
+		c.ComicFit = DefaultComicFit
 	}
 	return c
 }

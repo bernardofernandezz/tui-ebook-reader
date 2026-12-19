@@ -11,7 +11,7 @@ import (
 
 var listCmd = &cobra.Command{
 	Use:   "list",
-	Short: "Lista os livros da biblioteca",
+	Short: "Lista os livros e HQs da biblioteca",
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir := store.LoadConfig().LibraryDir
@@ -21,7 +21,7 @@ var listCmd = &cobra.Command{
 			return err
 		}
 		if len(books) == 0 {
-			fmt.Printf("nenhum EPUB em %s\n", dir)
+			fmt.Printf("nenhum livro ou HQ em %s\n", dir)
 			return nil
 		}
 
