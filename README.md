@@ -1,24 +1,85 @@
 # tbook
 
-Um leitor de EPUB e HQs que mora no terminal. Abre o livro, mostra a capa, desenha as imagens em blocos coloridos e retoma a leitura exatamente de onde você parou — sem app pesado, sem janelas, sem distração.
+**Leitor de EPUB e HQs para o terminal.** Abra seus livros e quadrinhos, veja as capas numa estante, busque e baixe HQs do Internet Archive e retome a leitura exatamente de onde parou, sem sair do terminal.
+
+[![CI](https://github.com/bernardofernandezz/tui-ebook-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/bernardofernandezz/tui-ebook-reader/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/bernardofernandezz/tui-ebook-reader?include_prereleases&sort=semver)](https://github.com/bernardofernandezz/tui-ebook-reader/releases)
+[![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)](go.mod)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ![tbook lendo um EPUB no terminal](assets/image.png)
 
-## A experiência
+## Sumário
 
-Você abre o terminal, digita `tbook livro.epub` e o livro está lá. Setas trocam de capítulo, `/` busca um trecho, `b` marca o ponto, `t` troca o tema. Ao sair, o tbook guarda posição, bookmarks e tempo de leitura — na próxima vez, você cai no mesmo parágrafo.
+- [Destaques](#destaques)
+- [Instalação](#instalação)
+- [Início rápido](#início-rápido)
+- [A estante](#a-estante)
+- [Lendo livros](#lendo-livros)
+- [Lendo HQs](#lendo-hqs)
+- [Comandos](#comandos)
+- [Terminais suportados](#terminais-suportados)
+- [Configuração](#configuração)
+- [Dados e cache](#dados-e-cache)
+- [Como funciona](#como-funciona)
+- [Desenvolvimento](#desenvolvimento)
+- [Roteiro](#roteiro)
+- [Créditos](#créditos)
 
-- **Leitura sem distração** — uma coluna centralizada de 40 a 120 colunas (padrão 76), em tema `dark`, `light` ou `sepia`.
-- **Capa e ilustrações** — a capa abre a primeira página; as imagens do livro viram arte ANSI (24 bits, com fallback para 256 cores).
-- **Busca e bookmarks** — `/` encontra, `n`/`N` pulam entre ocorrências; `b` marca o ponto e `B` leva direto até ele.
-- **Memória de leitura** — posição, bookmarks e tempo por livro; `tbook stats` mostra seu histórico.
-- **Sua estante no terminal** — `tbook` sozinho abre uma estante de capas, com abas Livros/HQs, busca, ordem por leitura recente e o progresso de cada item; `tbook read harry` abre pelo nome.
-- **Clássicos de graça** — `tbook search` e `tbook download` buscam e baixam EPUBs do Project Gutenberg direto para a sua biblioteca.
-- **HQs em alta resolução** — `tbook comics` busca no Internet Archive, baixa e abre a HQ (CBZ ou CBR) com a página nítida no Ghostty, kitty e foot.
+## Destaques
 
-## Começando em 30 segundos
+- **Leitura sem distração.** Uma coluna centralizada de 40 a 120 colunas, com os temas `dark`, `light` e `sepia`.
+- **Estante de capas.** `tbook` sem argumentos mostra sua biblioteca em grade, com abas Livros e HQs, busca ao vivo e ordenação por leitura recente.
+- **Memória de leitura.** Posição, bookmarks e tempo de leitura por livro. Ao sair, você volta exatamente ao ponto.
+- **HQs em alta resolução.** CBZ e CBR com as páginas nítidas: protocolo gráfico do kitty no Ghostty e no kitty, Sixel no foot, WezTerm e iTerm2, e meio-blocos nos demais.
+- **Dois acervos com um comando.** Clássicos do Project Gutenberg (`tbook download`) e HQs do Internet Archive (`tbook comics`), baixados direto para a biblioteca.
+- **Instalação e atualização simples.** Um comando para instalar com verificação de checksum e `tbook update` para atualizar.
+- **Sem dependências externas.** Um único binário, sem banco de dados nem serviços em segundo plano. Os dados são JSON.
 
-Sem nenhum livro no computador? Busque um clássico e baixe direto para a estante:
+## Instalação
+
+### Linux e macOS
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bernardofernandezz/tui-ebook-reader/main/install.sh | sh
+```
+
+O script detecta seu sistema e arquitetura (Linux ou macOS, amd64 ou arm64), baixa a última release, confere o sha256 e instala o `tbook` em `~/.local/bin`. Para outro diretório, defina `TBOOK_BIN_DIR`. Para uma versão específica, defina `TBOOK_VERSION`:
+
+```sh
+TBOOK_VERSION=v0.1.0 TBOOK_BIN_DIR=/usr/local/bin sh install.sh
+```
+
+### Com Go
+
+Com Go 1.27 ou mais recente:
+
+```sh
+go install github.com/bernardofernandezz/tui-ebook-reader/cmd/tbook@latest
+```
+
+O binário vai para `$(go env GOPATH)/bin`, que precisa estar no `PATH`.
+
+### A partir do código
+
+```sh
+git clone https://github.com/bernardofernandezz/tui-ebook-reader
+cd tui-ebook-reader
+go build -o tbook ./cmd/tbook
+```
+
+### Atualizando
+
+```sh
+tbook update          # instala a versão mais recente
+tbook update --check  # só avisa se há uma versão nova
+```
+
+A atualização baixa a release do GitHub, confere o checksum e troca o binário de forma atômica: se algo falhar no meio, o `tbook` atual continua funcionando. Quem instalou com `go install` ou a partir do código deve atualizar pelo mesmo caminho.
+
+## Início rápido
+
+Sem nenhum livro no computador? Busque um clássico e baixe para a biblioteca:
 
 ```sh
 tbook search "pride and prejudice"
@@ -31,29 +92,35 @@ salvo em ~/Books/Pride and Prejudice.epub
 tbook
 ```
 
-A estante abre com o livro lá: `enter` lê, e fechar o livro traz você de volta para a estante. Já tem um arquivo? É só apontar:
+Ou leia um arquivo qualquer, pelo caminho ou pelo nome dentro da biblioteca:
 
 ```sh
 tbook livro.epub
+tbook read harry
 ```
+
+A biblioteca é a pasta `~/Books`, a menos que você mude `library_dir` no [config](#configuração).
 
 ## A estante
 
-`tbook` (ou `tbook library`) mostra a biblioteca como uma estante: a capa de cada livro e HQ, com título, autor e uma barra de progresso. Embaixo, os detalhes do item selecionado: posição, tempo de leitura e quando foi lido pela última vez. Arquivos sem capa ganham uma capa gerada, com cor própria.
+`tbook` (ou `tbook library`) mostra a biblioteca como uma estante: capa, título, autor e progresso de cada item. Embaixo, os detalhes do item selecionado: posição, tempo de leitura e quando foi lido pela última vez. Arquivos sem capa ganham uma capa gerada, com uma cor derivada do título.
 
-| Tecla                       | Ação                                                   |
-| --------------------------- | ------------------------------------------------------ |
-| `←↑↓→` ou `h` `j` `k` `l`   | navegar pela grade                                     |
-| `enter`                     | ler (ao fechar, volta para a estante)                  |
-| `/`                         | buscar por título ou autor, filtrando enquanto digita  |
-| `tab`                       | alternar entre Tudo, Livros e HQs                      |
-| `s`                         | ordem: recentes, título ou progresso                   |
-| `c`                         | buscar e baixar HQs do Internet Archive                |
-| `q`                         | sair                                                   |
+| Tecla                     | Ação                                                  |
+| ------------------------- | ----------------------------------------------------- |
+| `←` `↑` `↓` `→` ou `h` `j` `k` `l` | navegar pela grade                           |
+| `enter`                   | ler (ao fechar, você volta para a estante)            |
+| `/`                       | buscar por título ou autor, filtrando enquanto digita |
+| `tab` / `shift+tab`       | alternar entre Tudo, Livros e HQs                     |
+| `s`                       | mudar a ordem: recentes, título ou progresso          |
+| `c`                       | buscar e baixar HQs do Internet Archive               |
+| `esc`                     | limpar a busca (ou sair, sem busca ativa)             |
+| `q`                       | sair                                                  |
 
-Metadados e capas ficam em cache (`~/.cache/tbook/shelf`), então a estante abre na hora mesmo com HQs de centenas de MB.
+Metadados e capas ficam em cache, então a estante abre na hora mesmo com HQs de centenas de megabytes.
 
-## Durante a leitura
+## Lendo livros
+
+Formatos: EPUB 2 e 3 **sem DRM**. Arquivos protegidos não abrem.
 
 | Tecla                     | Ação                                        |
 | ------------------------- | ------------------------------------------- |
@@ -75,11 +142,7 @@ Nas listas (capítulos, bookmarks e ajuda): `j`/`k` movem, `enter` abre e `esc` 
 
 ## Lendo HQs
 
-```sh
-tbook comics spirit
-```
-
-Ou aperte `c` na estante. Digite o título, escolha com `j`/`k` e `enter`. A busca procura primeiro nos títulos e, se nada aparecer, em todos os campos (assunto, descrição, série). Cada resultado mostra ano, autor e tamanho. Se o item tiver várias edições, elas aparecem em ordem. A escolhida é baixada para a biblioteca (com barra de progresso, `esc` cancela) e abre na hora; ao fechar, você volta para a estante com ela lá. HQs que você já tem também funcionam: `tbook read minha-hq.cbz`, ou pela estante.
+Formatos: CBZ e CBR (o formato é detectado pelo conteúdo, não pela extensão). Os metadados vêm do `ComicInfo.xml` quando o arquivo tem um.
 
 | Tecla                       | Ação                                                  |
 | --------------------------- | ----------------------------------------------------- |
@@ -91,99 +154,153 @@ Ou aperte `c` na estante. Digite o título, escolha com `j`/`k` e `enter`. A bus
 | `g` / `G`                   | primeira / última página                              |
 | `q`                         | sair (a página fica salva)                            |
 
-A imagem usa o melhor que o terminal oferece, sem configurar nada:
+Para baixar HQs, use `tbook comics spirit` ou `c` na estante. Digite o título, escolha o item com `j`/`k` e `enter`. Se o item tiver várias edições, elas aparecem em ordem. A escolhida é baixada para a biblioteca, com barra de progresso (`esc` cancela), e abre na hora.
 
-- **Ghostty e kitty** — protocolo gráfico do kitty, em resolução real.
-- **foot, WezTerm, mlterm, iTerm2** — Sixel. No Linux, o tbook também pergunta ao terminal se ele entende Sixel, então o foot funciona mesmo com `term=xterm-256color` no `foot.ini`.
-- **Outros (e dentro do tmux)** — blocos coloridos `▀`.
+A busca procura primeiro nos títulos. Se nada aparecer, procura em todos os campos (assunto, descrição, série) e avisa que os resultados vêm de outros campos. Use o título original em inglês quando puder: é assim que a maioria das HQs está catalogada no Internet Archive.
 
-Para forçar um modo, ponha `"graphics": "kitty"`, `"sixel"` ou `"blocks"` no `config.json`. O acervo do Internet Archive é enviado pelos próprios usuários: a disponibilidade e os direitos de cada HQ variam.
+## Comandos
 
-### Sua estante
+| Comando                     | O que faz                                                         |
+| --------------------------- | ----------------------------------------------------------------- |
+| `tbook`                     | abre a estante                                                    |
+| `tbook <arquivo\|nome>`     | abre um livro ou uma HQ direto                                    |
+| `tbook read <arquivo\|nome>`| o mesmo, com o nome explícito                                     |
+| `tbook library`             | abre a estante (igual a `tbook`)                                  |
+| `tbook list`               | lista os livros e HQs da biblioteca                                |
+| `tbook toc <livro>`         | lista os capítulos numerados                                      |
+| `tbook cat <livro> -c 3`    | imprime o capítulo 3 no stdout                                    |
+| `tbook search <termo>`      | busca livros no Project Gutenberg                                 |
+| `tbook download <id>`       | baixa um EPUB do Project Gutenberg para a biblioteca              |
+| `tbook comics [título]`     | busca, baixa e lê HQs do Internet Archive                         |
+| `tbook stats`               | tempo de leitura por livro                                        |
+| `tbook update [--check]`    | atualiza o tbook para a última versão                             |
+| `tbook --version`           | mostra a versão instalada                                         |
 
-```sh
-tbook list                 # lista os livros e HQs da biblioteca
-tbook read harry           # abre pelo nome, sem digitar o caminho
-tbook toc livro.epub       # capítulos numerados
-tbook cat livro.epub -c 3  # imprime o capítulo 3 no stdout
-tbook stats                # tempo de leitura por livro
+## Terminais suportados
+
+A imagem usa o melhor protocolo que o terminal oferece, sem precisar configurar nada:
+
+| Terminal                       | Protocolo      | Observação                                              |
+| ------------------------------ | -------------- | ------------------------------------------------------- |
+| Ghostty, kitty                 | kitty          | resolução real                                          |
+| foot, WezTerm, mlterm, iTerm2  | Sixel          | no Linux, o tbook pergunta ao terminal se ele suporta   |
+| Outros                         | meios-blocos   | cores ANSI com `▀`, funciona em qualquer terminal       |
+| tmux                           | meios-blocos   | o tmux não repassa os protocolos gráficos               |
+
+Para forçar um modo, use `"graphics": "kitty"`, `"sixel"` ou `"blocks"` no [config](#configuração).
+
+## Configuração
+
+As preferências ficam em `config.json` (no Linux, `~/.config/tbook/config.json`). Todos os campos são opcionais.
+
+| Campo          | Padrão      | Valores                              | Descrição                                       |
+| -------------- | ----------- | ------------------------------------ | ----------------------------------------------- |
+| `theme`        | `"dark"`    | `dark`, `light`, `sepia`             | tema de leitura                                 |
+| `width`        | `76`        | 40 a 120                             | largura da coluna de texto                      |
+| `library_dir`  | `~/Books`   | caminho                              | pasta da biblioteca                             |
+| `graphics`     | `"auto"`    | `auto`, `kitty`, `sixel`, `blocks`   | protocolo das imagens                           |
+| `comic_fit`    | `"page"`    | `page`, `width`                      | ajuste das HQs: página inteira ou largura       |
+| `library_sort` | `"recentes"`| `recentes`, `título`, `progresso`    | ordem da estante (muda com `s`)                 |
+
+Exemplo:
+
+```json
+{
+  "theme": "sepia",
+  "width": 72,
+  "library_dir": "/home/voce/Quadrinhos",
+  "graphics": "auto",
+  "comic_fit": "width"
+}
 ```
 
-A biblioteca é o diretório `library_dir` do config (padrão `~/Books`); `read`, `toc` e `cat` aceitam tanto um caminho quanto um nome de lá.
+## Dados e cache
 
-### Onde ficam os dados
+| O que                 | Onde (Linux)                         | Observação                                         |
+| --------------------- | ------------------------------------ | -------------------------------------------------- |
+| configuração          | `~/.config/tbook/config.json`        | preferências do usuário                            |
+| estado de leitura     | `~/.config/tbook/state.json`         | posição, bookmarks, tempo e última leitura         |
+| cache da estante      | `~/.cache/tbook/shelf/`              | títulos, autores e capas; pode ser apagado         |
 
-Em `os.UserConfigDir()/tbook` (no Linux, `~/.config/tbook`):
+No macOS, a configuração fica em `~/Library/Application Support/tbook`. O cache da estante é reconstruído automaticamente quando um arquivo muda.
 
-- `config.json` — tema, largura da coluna, `library_dir`, `graphics`, `comic_fit` (ajuste das HQs) e `library_sort` (ordem da estante).
-- `state.json` — posição de leitura, bookmarks, segundos lidos e última leitura de cada livro ou HQ.
+## Como funciona
 
-O cache da estante fica em `os.UserCacheDir()/tbook/shelf` e pode ser apagado sem perder nada.
+- **Capítulos.** O NCX do livro manda na estrutura. Sem ele, os documentos do spine decidem, ignorando os muito curtos (capa, página de direitos).
+- **Renderização de texto.** Markdown via [Glamour](https://github.com/charmbracelet/glamour), com temas embutidos no binário (`go:embed`) e cache por capítulo e largura.
+- **Páginas de HQ.** Decodificadas e desenhadas fora da goroutine da interface, com a página anterior e as duas seguintes já prontas: virar a página não espera nada.
+- **Protocolo gráfico.** No kitty e no Ghostty, a imagem é transmitida uma vez e exibida com placeholders Unicode, que para o Bubble Tea são só texto. No Sixel, ela é desenhada na última linha da área, depois que o texto é escrito.
+- **Sessão independente da tela.** `internal/core` guarda capítulo, posição, bookmarks e tempo. A TUI é só uma consumidora, então a mesma sessão serve para livros e HQs.
+- **Persistência.** JSON puro, gravado ao sair e ao trocar de página ou capítulo.
 
-## Instalação
-
-Binários para Linux e macOS ficam nas releases do GitHub. Com Go 1.27+ também dá para instalar direto:
-
-```sh
-go install github.com/bernardofernandezz/tui-ebook-reader/cmd/tbook@latest
-```
-
-O binário `tbook` vai para `$(go env GOPATH)/bin` — mantenha essa pasta no `PATH`.
-
-A partir do código:
-
-```sh
-git clone https://github.com/bernardofernandezz/tui-ebook-reader
-cd tui-ebook-reader
-go build -o tbook ./cmd/tbook
-```
-
-O tbook lê EPUB 2 e 3 **sem DRM** — arquivos protegidos não abrem — e HQs em CBZ e CBR. O projeto não distribui livros nem HQs: seus arquivos ficam só com você (nada disso é versionado).
-
-## Por baixo do capô
-
-Para quem gosta dos detalhes:
-
-- **Capítulos**: o NCX do livro manda; sem ele, os documentos do spine decidem, ignorando os muito curtos (capa, copyright).
-- **Renderização**: Markdown via glamour com temas embutidos em `internal/ui/themes/` (via `go:embed`), com cache por capítulo/largura.
-- **Imagens do livro**: cada referência é reduzida (até 48×24) e desenhada com `▀`.
-- **Páginas de HQ**: decodificadas e desenhadas fora da goroutine da interface, com a anterior e as duas seguintes já prontas. No kitty/Ghostty a imagem é transmitida uma vez e exibida com placeholders Unicode, que para o Bubble Tea são só texto; no Sixel ela é desenhada na última linha da área, subindo o cursor.
-- **Estante**: os metadados chegam em segundo plano, três arquivos por vez, primeiro os que estão na tela; cada capa é desenhada no protocolo do terminal só quando o card aparece. No Sixel, a tela é limpa apenas quando as capas mudam de lugar.
-- **Sessão**: `internal/core` guarda capítulo, posição, bookmarks e tempo — sem nada de terminal; a TUI é só uma consumidora.
-- **Persistência**: JSON puro, sem banco nem framework.
-
-| Pacote           | Papel                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------ |
-| `internal/core`  | Sessão de leitura genérica (livro ou HQ): posição, bookmarks e tempo — independente de terminal. |
-| `internal/cli`   | Comandos (`read`, `toc`, `cat`, `list`, `library`, `search`, `download`, `comics`, `stats`).     |
-| `internal/epub`  | Wrapper do parser `raitucarp/epub`: capítulos via NCX, capa, imagens e limpeza do Markdown.       |
-| `internal/comic` | CBZ e CBR: páginas em ordem natural, formato detectado pelo conteúdo, `ComicInfo.xml`.           |
-| `internal/iarchive` | Busca e lista as HQs de um item do Internet Archive.                                          |
-| `internal/fetch` | Download para a biblioteca via arquivo temporário, com progresso.                                 |
-| `internal/natsort` | Ordenação natural ("p2" antes de "p10").                                                        |
-| `internal/shelf` | Título, autor, páginas e capa de cada arquivo, com cache em disco para a estante.                 |
-| `internal/ui`    | TUI Bubble Tea: estante, leitor de livros e de HQs, busca de HQs e protocolos gráficos.          |
-| `internal/store` | Config e estado em JSON (posição, bookmarks, tempo), sem banco nem framework.                     |
-
-## Próximos passos
-
-Posição de leitura que sobrevive à troca de tela, API HTTP local e um leitor no navegador do celular: é para onde o núcleo aponta agora.
+| Pacote              | Papel                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `internal/core`     | sessão de leitura genérica (livro ou HQ): posição, bookmarks e tempo                    |
+| `internal/cli`      | comandos de linha de comando (cobra)                                                    |
+| `internal/epub`     | wrapper do parser `raitucarp/epub`: capítulos via NCX, capa, imagens, Markdown          |
+| `internal/comic`    | CBZ e CBR: páginas em ordem natural, formato pelo conteúdo, `ComicInfo.xml`             |
+| `internal/shelf`    | título, autor, páginas e capa de cada arquivo, com cache em disco                       |
+| `internal/iarchive` | busca e lista as HQs de um item do Internet Archive                                     |
+| `internal/fetch`    | download para a biblioteca via arquivo temporário, com progresso                        |
+| `internal/update`   | consulta a última release, confere o checksum e troca o binário                         |
+| `internal/natsort`  | ordenação natural ("p2" antes de "p10")                                                 |
+| `internal/store`    | configuração e estado em JSON                                                           |
+| `internal/ui`       | TUI Bubble Tea: estante, leitores, busca de HQs e protocolos gráficos                   |
 
 ## Desenvolvimento
 
+Pré-requisitos: Go 1.27 ou mais recente.
+
 ```sh
-go run ./cmd/tbook seu-livro.epub   # roda sem gerar binário
+go run ./cmd/tbook seu-livro.epub   # roda sem gerar o binário
 go test ./...                       # testes
+go test -race ./...                 # testes com detector de corrida
 go vet ./...                        # checagem estática
-go build ./...                      # compila todos os pacotes
+gofmt -l .                          # deve sair vazio
 ```
 
-## Feito com
+Antes de abrir um PR, rode os quatro. O CI roda as mesmas checagens em cada push e PR.
 
-- [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) e [Lip Gloss](https://github.com/charmbracelet/lipgloss) — TUI.
-- [Glamour](https://github.com/charmbracelet/glamour) — renderização de Markdown no terminal.
-- [raitucarp/epub](https://github.com/raitucarp/epub) — parsing de EPUB.
-- [Cobra](https://github.com/spf13/cobra) — linha de comando.
-- [Gutendex](https://gutendex.com) — catálogo do Project Gutenberg.
-- [Internet Archive](https://archive.org) — acervo de HQs.
-- [rardecode](https://github.com/nwaples/rardecode) e [go-sixel](https://github.com/mattn/go-sixel) — CBR e Sixel.
+### Releases
+
+Uma tag `v*` dispara o [GoReleaser](https://goreleaser.com) pelo workflow `release`. Ele gera um `tar.gz` por plataforma (Linux e macOS, amd64 e arm64) e um `checksums.txt`. O `install.sh` e o `tbook update` dependem desses nomes de arquivo, então mudar o formato do pacote exige mudar os dois.
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+### Estrutura do repositório
+
+```
+cmd/tbook/          ponto de entrada
+internal/           pacotes privados (ver tabela acima)
+assets/             imagens do README
+install.sh          instalador via curl
+.goreleaser.yml     configuração das releases
+```
+
+## Roteiro
+
+- Posição de leitura que sobrevive à troca de tela.
+- API HTTP local, para ler no navegador do celular.
+- Mais fontes de acervo além do Project Gutenberg e do Internet Archive.
+
+Contribuições são bem-vindas: abra uma issue para discutir antes de um PR grande.
+
+## Aviso sobre o conteúdo
+
+O tbook não distribui livros nem HQs. Os arquivos da sua biblioteca ficam só com você (a pasta de dados não é versionada). Os acervos consultados pelo `download` e pelo `comics` são públicos e mantidos por terceiros: a disponibilidade e os direitos de cada item variam. Baixe apenas o que você tem direito de ler.
+
+## Créditos
+
+- [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles), [Lip Gloss](https://github.com/charmbracelet/lipgloss) e [Glamour](https://github.com/charmbracelet/glamour): a interface e o Markdown no terminal.
+- [raitucarp/epub](https://github.com/raitucarp/epub): leitura de EPUB.
+- [Cobra](https://github.com/spf13/cobra): linha de comando.
+- [rardecode](https://github.com/nwaples/rardecode) e [go-sixel](https://github.com/mattn/go-sixel): CBR e Sixel.
+- [Gutendex](https://gutendex.com): catálogo do Project Gutenberg.
+- [Internet Archive](https://archive.org): acervo de HQs.
+
+## Licença
+
+Distribuído sob a [licença MIT](LICENSE).
