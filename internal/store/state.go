@@ -1,11 +1,16 @@
 package store
 
-import "sort"
+import (
+	"sort"
+	"time"
+)
 
-// Position é o ponto onde a leitura parou.
+// Position é o ponto onde a leitura parou. Chapter é o capítulo do livro ou
+// a página da HQ; Total é quantos existem (0 em estados antigos).
 type Position struct {
 	Chapter int `json:"chapter"`
 	Percent int `json:"percent"`
+	Total   int `json:"total,omitempty"`
 }
 
 // Bookmark marca um ponto de um capítulo.
@@ -20,6 +25,7 @@ type BookState struct {
 	Position  Position   `json:"position"`
 	Bookmarks []Bookmark `json:"bookmarks,omitempty"`
 	Seconds   int        `json:"seconds"`
+	LastRead  time.Time  `json:"last_read,omitzero"`
 }
 
 // State é o estado de leitura de todos os livros, indexado pelo caminho.

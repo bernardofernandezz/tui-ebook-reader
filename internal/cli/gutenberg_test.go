@@ -46,17 +46,3 @@ func TestGutendex(t *testing.T) {
 		t.Fatal("id inexistente deveria dar erro")
 	}
 }
-
-func TestSanitizeFilename(t *testing.T) {
-	cases := []struct{ in, want string }{
-		{"Pride and Prejudice", "Pride and Prejudice"},
-		{"Dom Casmurro", "Dom Casmurro"},
-		{"A/B:C*D?", "A-B-C-D"},
-		{"  ...  ", ""},
-	}
-	for _, c := range cases {
-		if got := sanitizeFilename(c.in); got != c.want {
-			t.Errorf("sanitizeFilename(%q) = %q, quer %q", c.in, got, c.want)
-		}
-	}
-}

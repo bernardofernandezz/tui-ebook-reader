@@ -51,7 +51,7 @@ var helpLines = []string{
 }
 
 type model struct {
-	session   *core.Session
+	session   *core.Session[*epub.Book]
 	cfg       *store.Config
 	viewport  viewport.Model
 	renderer  *glamour.TermRenderer
@@ -75,7 +75,7 @@ type model struct {
 	height    int
 }
 
-func New(session *core.Session, cfg *store.Config) *model {
+func New(session *core.Session[*epub.Book], cfg *store.Config) *model {
 	m := &model{
 		session:  session,
 		cfg:      cfg,
@@ -83,13 +83,13 @@ func New(session *core.Session, cfg *store.Config) *model {
 		themeIdx: themeIndex(cfg.Theme),
 		cacheCh:  -1,
 	}
-	if cover := session.Book().Cover(); cover != nil {
+	if cover := session.Doc().Cover(); cover != nil {
 		m.cover = cover
 		m.coverArt = renderImage(cover, m.profile, cfg.Width)
 	}
 
 	// só retoma o scroll se a posição salva for deste capítulo
-	if pos := session.Position(); pos.Chapter == session.Chapter() {
+	if pos := session.Position(); pos.Chapter == session.Index() {
 		m.resume = pos.Percent
 	}
 
@@ -120,14 +120,14 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "q", "ctrl+c":
 			return m, tea.Quit
 		case "right", "l":
-			m.goToChapter(m.session.Chapter() + 1)
+			m.goToChapter(m.session.Index() + 1)
 		case "left", "h", "p":
-			m.goToChapter(m.session.Chapter() - 1)
+			m.goToChapter(m.session.Index() - 1)
 		case "n":
 			if m.query != "" {
 				m.jumpMatch(1)
 			} else {
-				m.goToChapter(m.session.Chapter() + 1)
+				m.goToChapter(m.session.Index() + 1)
 			}
 		case "N":
 			m.jumpMatch(-1)
@@ -273,7 +273,7 @@ func (m *model) setContent() {
 // chapterText é o conteúdo do capítulo atual, com a capa na primeira página.
 func (m *model) chapterText() string {
 	text := m.chapterContent()
-	if m.session.Chapter() == 0 && m.coverArt != "" {
+	if m.session.Index() == 0 && m.coverArt != "" {
 		text = m.coverArt + "\n" + text
 	}
 	return text
@@ -281,17 +281,17 @@ func (m *model) chapterText() string {
 
 // chapterContent renderiza o capítulo atual, com cache por capítulo/largura.
 func (m *model) chapterContent() string {
-	if m.cacheCh == m.session.Chapter() && m.cacheW == m.width {
+	if m.cacheCh == m.session.Index() && m.cacheW == m.width {
 		return m.cache
 	}
 
-	ch := m.session.Book().Chapters[m.session.Chapter()]
-	text := m.session.Book().Text(ch)
+	ch := m.session.Doc().Chapters[m.session.Index()]
+	text := m.session.Doc().Text(ch)
 	if m.renderer != nil {
 		text = m.renderMarkdown(ch, text)
 	}
 
-	m.cacheCh, m.cacheW, m.cache = m.session.Chapter(), m.width, text
+	m.cacheCh, m.cacheW, m.cache = m.session.Index(), m.width, text
 	return text
 }
 
@@ -304,7 +304,7 @@ func (m *model) renderMarkdown(ch epub.Chapter, md string) string {
 		m.renderSegment(&out, md[last:loc[0]])
 
 		ref := md[loc[2]:loc[3]]
-		if img, err := m.session.Book().Image(ch, ref); err == nil {
+		if img, err := m.session.Doc().Image(ch, ref); err == nil {
 			out.WriteString(renderImage(img, m.profile, m.cfg.Width))
 		}
 		last = loc[1]
@@ -379,8 +379,8 @@ func (m *model) setOverlayContent() {
 }
 
 func (m *model) openChapters() {
-	items := make([]string, len(m.session.Book().Chapters))
-	for i, ch := range m.session.Book().Chapters {
+	items := make([]string, len(m.session.Doc().Chapters))
+	for i, ch := range m.session.Doc().Chapters {
 		items[i] = fmt.Sprintf("%2d  %s", i+1, ch.Title)
 	}
 	m.openOverlay("capítulos", items, func(i int) {
@@ -473,7 +473,7 @@ func (m *model) jumpMatch(delta int) {
 }
 
 func (m *model) toggleBookmark() {
-	ch := m.session.Book().Chapters[m.session.Chapter()]
+	ch := m.session.Doc().Chapters[m.session.Index()]
 	m.session.ToggleBookmark(int(m.viewport.ScrollPercent()*100), ch.Title)
 	_ = m.session.Save()
 }
@@ -505,8 +505,8 @@ func (m model) View() string {
 		return "carregando..."
 	}
 
-	book := m.session.Book()
-	chapter := m.session.Chapter()
+	book := m.session.Doc()
+	chapter := m.session.Index()
 
 	var header, footer string
 	switch {
@@ -553,7 +553,7 @@ func (m model) View() string {
 	}, "\n")
 }
 
-func Run(session *core.Session, cfg *store.Config) error {
+func Run(session *core.Session[*epub.Book], cfg *store.Config) error {
 	p := tea.NewProgram(New(session, cfg), tea.WithAltScreen())
 	final, err := p.Run()
 	if err != nil {

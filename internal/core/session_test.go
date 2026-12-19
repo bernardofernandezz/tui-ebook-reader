@@ -63,8 +63,8 @@ func TestSessionRestoresSavedPosition(t *testing.T) {
 	st.Book(book.Path).Position = store.Position{Chapter: 2, Percent: 40}
 
 	s := New(book, st)
-	if s.Chapter() != 2 {
-		t.Fatalf("capítulo = %d, quer 2", s.Chapter())
+	if s.Index() != 2 {
+		t.Fatalf("capítulo = %d, quer 2", s.Index())
 	}
 	if pos := s.Position(); pos.Percent != 40 {
 		t.Fatalf("percent = %d, quer 40", pos.Percent)
@@ -78,8 +78,8 @@ func TestSessionIgnoresInvalidSavedChapter(t *testing.T) {
 	st := store.LoadState()
 	st.Book(book.Path).Position = store.Position{Chapter: 99, Percent: 10}
 
-	if s := New(book, st); s.Chapter() != 0 {
-		t.Fatalf("capítulo = %d, quer 0", s.Chapter())
+	if s := New(book, st); s.Index() != 0 {
+		t.Fatalf("capítulo = %d, quer 0", s.Index())
 	}
 }
 
@@ -88,11 +88,11 @@ func TestGoToRespectsLimits(t *testing.T) {
 
 	s := New(fakeBook(t, "Um", "Dois"), store.LoadState())
 
-	if !s.GoTo(1) || s.Chapter() != 1 {
+	if !s.GoTo(1) || s.Index() != 1 {
 		t.Fatal("GoTo(1) devia mover para o capítulo 1")
 	}
 	for _, invalid := range []int{-1, 2, 99} {
-		if s.GoTo(invalid) || s.Chapter() != 1 {
+		if s.GoTo(invalid) || s.Index() != 1 {
 			t.Fatalf("GoTo(%d) devia ser recusado", invalid)
 		}
 	}
@@ -156,7 +156,11 @@ func TestCloseAccumulatesReadingTime(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if seconds := store.LoadState().Book(book.Path).Seconds; seconds < 90 {
-		t.Fatalf("segundos = %d, quer pelo menos 90", seconds)
+	saved := store.LoadState().Book(book.Path)
+	if saved.Seconds < 90 {
+		t.Fatalf("segundos = %d, quer pelo menos 90", saved.Seconds)
+	}
+	if time.Since(saved.LastRead) > time.Minute {
+		t.Fatalf("última leitura não foi marcada: %v", saved.LastRead)
 	}
 }

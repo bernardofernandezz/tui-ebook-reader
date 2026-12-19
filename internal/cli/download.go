@@ -2,14 +2,11 @@ package cli
 
 import (
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
-	"unicode"
 
+	"github.com/bernardofernandezz/tui-ebook-reader/internal/fetch"
 	"github.com/bernardofernandezz/tui-ebook-reader/internal/store"
 	"github.com/spf13/cobra"
 )
@@ -38,7 +35,7 @@ var downloadCmd = &cobra.Command{
 			return err
 		}
 
-		name := sanitizeFilename(book.Title)
+		name := fetch.SafeName(book.Title)
 		if name == "" {
 			name = fmt.Sprintf("gutenberg-%d", book.ID)
 		}
@@ -49,58 +46,12 @@ var downloadCmd = &cobra.Command{
 		}
 
 		fmt.Printf("baixando %s (%s)...\n", book.Title, book.author())
-		if err := downloadFile(src, dest); err != nil {
+		if err := fetch.ToFile(cmd.Context(), gutenbergClient, src, dest, nil); err != nil {
 			return err
 		}
 		fmt.Printf("salvo em %s\n", dest)
 		return nil
 	},
-}
-
-// downloadFile grava num arquivo temporário e só então renomeia, para não
-// deixar EPUB pela metade se a conexão cair.
-func downloadFile(rawURL, dest string) error {
-	resp, err := gutenbergClient.Get(rawURL)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("download: %s devolveu %s", rawURL, resp.Status)
-	}
-
-	tmp := dest + ".tmp"
-	f, err := os.Create(tmp)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(f, resp.Body); err != nil {
-		f.Close()
-		os.Remove(tmp)
-		return err
-	}
-	if err := f.Close(); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	return os.Rename(tmp, dest)
-}
-
-// sanitizeFilename deixa no título apenas o que é seguro em nome de arquivo.
-func sanitizeFilename(title string) string {
-	safe := strings.Map(func(r rune) rune {
-		switch {
-		case unicode.IsLetter(r), unicode.IsDigit(r):
-			return r
-		case r == ' ', r == '-', r == '_', r == '.', r == ',':
-			return r
-		default:
-			return '-'
-		}
-	}, title)
-	safe = strings.Join(strings.Fields(safe), " ")
-	return strings.Trim(safe, " -.")
 }
 
 func init() {
