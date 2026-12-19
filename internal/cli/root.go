@@ -7,8 +7,12 @@ import (
 )
 
 var rootCmd = &cobra.Command{
-	Use:          "tbook [arquivo|nome]",
-	Short:        "Leitor de EPUB e HQs no terminal",
+	Use:   "tbook [arquivo|nome]",
+	Short: "Leitor de EPUB e HQs no terminal",
+	Long: `Leitor de EPUB e HQs no terminal.
+
+Sem argumentos, abre a estante da biblioteca. Com um arquivo ou nome,
+abre direto o livro ou a HQ.`,
 	Args:         cobra.MaximumNArgs(1),
 	SilenceUsage: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -20,6 +24,7 @@ var rootCmd = &cobra.Command{
 }
 
 func Execute(version string) {
+	appVersion = version
 	rootCmd.Version = version
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1) // o cobra já imprime o erro
